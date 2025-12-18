@@ -1,0 +1,157 @@
+// Prisma Schema for Poslify POS API
+// Following context.md database schema specifications
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum Role {
+  OWNER
+  ADMIN
+  CASHIER
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+enum StockMovementType {
+  IN
+  OUT
+  ADJUST
+}
+
+// ============================================
+// MODELS
+// ============================================
+
+/// User model for authentication and authorization
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role     @default(CASHIER)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  ownedStores Store[] @relation("StoreOwner")
+  orders      Order[] @relation("CashierOrders")
+
+  @@map("users")
+}
+
+/// Store model for multi-tenancy support
+model Store {
+  id        String   @id @default(uuid())
+  name      String
+  ownerId   String   @map("owner_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  owner       User        @relation("StoreOwner", fields: [ownerId], references: [id])
+  inventories Inventory[]
+  orders      Order[]
+
+  @@map("stores")
+}
+
+/// Product model with optimistic locking via version column
+model Product {
+  id          String   @id @default(uuid())
+  name        String
+  sku         String   @unique
+  globalPrice Decimal  @map("global_price") @db.Decimal(12, 2)
+  version     Int      @default(1) // For optimistic locking
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  inventories Inventory[]
+  orderItems  OrderItem[]
+
+  @@map("products")
+}
+
+/// Inventory model - tracks stock per store per product
+model Inventory {
+  id         String   @id @default(uuid())
+  storeId    String   @map("store_id")
+  productId  String   @map("product_id")
+  quantity   Int      @default(0)
+  alertLimit Int      @default(10) @map("alert_limit")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  store          Store           @relation(fields: [storeId], references: [id])
+  product        Product         @relation(fields: [productId], references: [id])
+  stockMovements StockMovement[]
+
+  @@unique([storeId, productId])
+  @@map("inventories")
+}
+
+/// StockMovement model - Ledger for all stock changes (NEVER update stock directly)
+model StockMovement {
+  id          String            @id @default(uuid())
+  inventoryId String            @map("inventory_id")
+  type        StockMovementType
+  quantity    Int
+  reason      String?
+  referenceId String?           @map("reference_id") // Can reference order_id or other
+  createdAt   DateTime          @default(now()) @map("created_at")
+
+  // Relations
+  inventory Inventory @relation(fields: [inventoryId], references: [id])
+
+  @@map("stock_movements")
+}
+
+/// Order model with idempotency support
+model Order {
+  id             String      @id @default(uuid())
+  storeId        String      @map("store_id")
+  cashierId      String      @map("cashier_id")
+  totalAmount    Decimal     @default(0) @map("total_amount") @db.Decimal(12, 2)
+  status         OrderStatus @default(PENDING)
+  idempotencyKey String?     @unique @map("idempotency_key")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+
+  // Relations
+  store      Store       @relation(fields: [storeId], references: [id])
+  cashier    User        @relation("CashierOrders", fields: [cashierId], references: [id])
+  orderItems OrderItem[]
+
+  @@index([storeId])
+  @@index([status])
+  @@map("orders")
+}
+
+/// OrderItem model - line items for each order
+model OrderItem {
+  id              String  @id @default(uuid())
+  orderId         String  @map("order_id")
+  productId       String  @map("product_id")
+  quantity        Int
+  priceAtPurchase Decimal @map("price_at_purchase") @db.Decimal(12, 2)
+
+  // Relations
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@map("order_items")
+}
