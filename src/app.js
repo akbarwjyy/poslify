@@ -13,6 +13,7 @@ const errorHandler = require('./core/errors/errorHandler');
 const AppError = require('./core/errors/AppError');
 
 // Import routes
+const authRoutes = require('./modules/auth/auth.routes');
 const orderRoutes = require('./modules/order/order.routes');
 
 const app = express();
@@ -58,6 +59,7 @@ app.get('/health', (req, res) => {
 });
 
 // API Routes
+app.use('/api/auth', authRoutes);
 app.use('/api/orders', orderRoutes);
 
 // 404 handler
