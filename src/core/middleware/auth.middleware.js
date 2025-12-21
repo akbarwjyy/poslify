@@ -2,9 +2,9 @@
  * Authentication Middleware
  * Following context.md: JWT (Access + Refresh Token)
  */
-const jwt = require('jsonwebtoken');
 const AppError = require('../errors/AppError');
 const prisma = require('../database/prisma');
+const { verifyToken, extractTokenFromHeader } = require('../utils/jwtHelper');
 
 /**
  * Verify JWT token and attach user to request
@@ -13,18 +13,18 @@ const authenticate = async (req, res, next) => {
   try {
     // Get token from header
     const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    const token = extractTokenFromHeader(authHeader);
+
+    if (!token) {
       throw AppError.unauthorized('No token provided', 'NO_TOKEN');
     }
 
-    const token = authHeader.split(' ')[1];
+    // Verify token using jwtHelper
+    const decoded = verifyToken(token);
 
-    // Verify token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    // Get user from database
+    // Get user from database (decoded contains id, email, role)
     const user = await prisma.user.findUnique({
-      where: { id: decoded.userId },
+      where: { id: decoded.id },
       select: {
         id: true,
         email: true,
@@ -41,8 +41,6 @@ const authenticate = async (req, res, next) => {
     next();
   } catch (error) {
     if (error instanceof AppError) {
-      next(error);
-    } else if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
       next(error);
     } else {
       next(AppError.unauthorized('Authentication failed', 'AUTH_FAILED'));
