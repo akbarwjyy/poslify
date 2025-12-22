@@ -12,7 +12,13 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio"
   },
-  "keywords": ["pos", "point-of-sale", "api", "express", "prisma"],
+  "keywords": [
+    "pos",
+    "point-of-sale",
+    "api",
+    "express",
+    "prisma"
+  ],
   "author": "",
   "license": "ISC",
   "dependencies": {
@@ -23,7 +29,7 @@
     "express": "^4.21.1",
     "helmet": "^8.0.0",
     "joi": "^17.13.3",
-    "jsonwebtoken": "^9.0.2",
+    "jsonwebtoken": "^9.0.3",
     "morgan": "^1.10.0",
     "uuid": "^10.0.0"
   },
