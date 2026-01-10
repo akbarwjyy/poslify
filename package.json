@@ -31,7 +31,9 @@
     "joi": "^17.13.3",
     "jsonwebtoken": "^9.0.3",
     "morgan": "^1.10.0",
-    "uuid": "^10.0.0"
+    "swagger-ui-express": "^5.0.1",
+    "uuid": "^10.0.0",
+    "yamljs": "^0.3.0"
   },
   "devDependencies": {
     "eslint": "^9.14.0",
