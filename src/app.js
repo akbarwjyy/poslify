@@ -15,6 +15,17 @@ const AppError = require('./core/errors/AppError');
 // Import routes
 const authRoutes = require('./modules/auth/auth.routes');
 const orderRoutes = require('./modules/order/order.routes');
+const inventoryRoutes = require('./modules/inventory/inventory.routes');
+
+// Swagger Documentation
+const swaggerUi = require('swagger-ui-express');
+const path = require('path');
+const fs = require('fs');
+
+// Load Swagger spec
+const swaggerDocument = JSON.parse(
+  fs.readFileSync(path.join(__dirname, '../docs/swagger.json'), 'utf8')
+);
 
 const app = express();
 
@@ -61,6 +72,13 @@ app.get('/health', (req, res) => {
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/inventories', inventoryRoutes);
+
+// Swagger API Documentation
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument, {
+  customCss: '.swagger-ui .topbar { display: none }',
+  customSiteTitle: 'Poslify API Documentation',
+}));
 
 // 404 handler
 app.use((req, res, next) => {
@@ -90,7 +108,8 @@ const startServer = async () => {
  Environment: ${process.env.NODE_ENV || 'development'}
  Port: ${PORT}
  API Base: http://localhost:${PORT}/api
-  Health: http://localhost:${PORT}/health
+ Health: http://localhost:${PORT}/health
+ Docs: http://localhost:${PORT}/api-docs
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
       `);
     });
