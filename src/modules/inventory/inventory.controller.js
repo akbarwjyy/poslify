@@ -3,7 +3,7 @@
  * Request handlers for inventory management
  */
 const inventoryService = require('./inventory.service');
-const { asyncWrapper } = require('../../core/utils/asyncWrapper');
+const asyncWrapper = require('../../core/utils/asyncWrapper');
 
 /**
  * Create inventory (add product to store)
